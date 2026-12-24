@@ -12,10 +12,26 @@ const instrument = Instrument_Serif({
   variable: "--font-instrument",
 });
 
+const SITE = "https://unfold-ruddy.vercel.app";
+const TITLE = "Unfold — Phone wallpaper to desktop wallpaper";
+const DESCRIPTION =
+  "Turn any phone wallpaper into a desktop wallpaper at your exact screen resolution — with the whole image kept — never cropped, never stretched.";
+// A capture of the homepage hero. If the hero changes, retake it under a new file name: X keeps old pictures cached.
+const PREVIEW = {
+  url: "/og.jpg",
+  width: 1200,
+  height: 630,
+  type: "image/jpeg",
+  alt: "The Unfold homepage: “Your favourite wallpaper, unfolded for every screen.”",
+};
+
 export const metadata: Metadata = {
-  title: "Unfold — Phone wallpaper to desktop wallpaper",
-  description:
-    "Turn any phone wallpaper into a desktop wallpaper at your exact screen resolution — with the whole image kept — never cropped, never stretched.",
+  metadataBase: new URL(SITE),
+  title: TITLE,
+  description: DESCRIPTION,
+  alternates: { canonical: "/" },
+  openGraph: { type: "website", siteName: "Unfold", url: "/", title: TITLE, description: DESCRIPTION, images: [PREVIEW] },
+  twitter: { card: "summary_large_image", site: "@iwudesigns", creator: "@iwudesigns", title: TITLE, description: DESCRIPTION, images: [PREVIEW] },
 };
 
 export const viewport: Viewport = { themeColor: "#09090a" };
