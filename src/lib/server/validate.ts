@@ -1,12 +1,12 @@
 import sharp from "sharp";
 import type { Metadata } from "sharp";
+import { brokenReason, fileProblem, MAX_UPLOAD_BYTES, MIN_SIDE } from "../shared/fileKind";
 import { UserError } from "./errors";
 
-export const MAX_UPLOAD_BYTES = 25 * 1024 * 1024;
 export const MAX_INPUT_PIXELS = 120_000_000;
-export const MIN_SIDE = 300;
-const ALLOWED_FORMATS = new Set(["png", "jpeg", "webp"]);
-const ALLOWED_MIME = new Set(["image/png", "image/jpeg", "image/jpg", "image/webp"]);
+// Many phones write photos with small, harmless flaws that every viewer ignores.
+// Accept those, and stop only for files whose picture really can't be read.
+const OPEN = { limitInputPixels: MAX_INPUT_PIXELS, failOn: "error" } as const;
 
 export type NormalizedImage = {
   buffer: Buffer; // lossless PNG, EXIF orientation applied, sRGB
@@ -19,51 +19,44 @@ export type NormalizedImage = {
 /** Check an uploaded file by its decoded content (not its name or claimed type). */
 async function readUpload(file: unknown) {
   if (!(file instanceof File)) throw new UserError("No image was attached.");
-  if (file.size === 0) throw new UserError("The file is empty.");
-  if (file.size > MAX_UPLOAD_BYTES) {
-    throw new UserError(`Images must be ${MAX_UPLOAD_BYTES / 1024 / 1024} MB or smaller.`, 413);
-  }
-  if (file.type && !ALLOWED_MIME.has(file.type)) {
-    throw new UserError("Only PNG, JPG and WebP images are supported.", 415);
-  }
-
+  // The first bytes are enough to refuse a file, without reading it all into memory.
+  const problem = fileProblem(new Uint8Array(await file.slice(0, 1000).arrayBuffer()), "", file.size);
+  if (problem) throw new UserError(problem, file.size > MAX_UPLOAD_BYTES ? 413 : 415);
   const input = Buffer.from(await file.arrayBuffer());
-  let meta: Metadata;
-  try {
-    meta = await sharp(input, { limitInputPixels: MAX_INPUT_PIXELS }).metadata();
-  } catch {
-    throw new UserError("This file couldn't be read as an image.", 415);
-  }
-  if (!meta.format || !ALLOWED_FORMATS.has(meta.format)) {
-    throw new UserError("Only PNG, JPG and WebP images are supported.", 415);
-  }
+  const meta: Metadata = await decoding(input, () => sharp(input, OPEN).metadata());
   if ((meta.pages ?? 1) > 1) {
-    throw new UserError("Animated images aren't supported. Please upload a still wallpaper.", 415);
+    throw new UserError("This is an animated image, and Unfold needs a still one. Take a screenshot of the frame you like, then upload that.", 415);
   }
   return { input, format: meta.format === "jpeg" ? "jpg" : (meta.format as string), bytes: file.size };
 }
 
-async function decoding<T>(work: () => Promise<T>): Promise<T> {
+function tooSmall(width: number, height: number) {
+  return new UserError(`This image is ${width} × ${height} px, which is too small to fill a desktop. Each side needs at least ${MIN_SIDE} px.`);
+}
+
+async function decoding<T>(input: Buffer, work: () => Promise<T>): Promise<T> {
   try {
     return await work();
   } catch (err) {
     if (err instanceof UserError) throw err;
-    if (err instanceof Error && /pixel limit/i.test(err.message)) {
-      throw new UserError("The image has too many pixels to process.", 413);
+    const why = err instanceof Error ? err.message : String(err);
+    console.error("[unfold] unreadable image:", input.length, "bytes,", input.subarray(0, 12).toString("hex"), why.slice(0, 300));
+    if (/pixel limit/i.test(why)) {
+      throw new UserError(`This image has too many pixels: the limit is ${MAX_INPUT_PIXELS / 1_000_000} million. Please upload a smaller copy.`, 413);
     }
-    throw new UserError("This image couldn't be decoded. It may be corrupted.", 415);
+    throw new UserError(brokenReason(input), 415);
   }
 }
 
 /** Is this a picture we can use, and how big is it? Decodes it all, keeps nothing. */
 export async function inspectUpload(file: unknown): Promise<Omit<NormalizedImage, "buffer">> {
   const { input, format, bytes } = await readUpload(file);
-  return decoding(async () => {
-    const { autoOrient } = await sharp(input, { limitInputPixels: MAX_INPUT_PIXELS }).metadata();
-    await sharp(input, { limitInputPixels: MAX_INPUT_PIXELS }).resize(64, 64, { fit: "inside" }).raw().toBuffer();
+  return decoding(input, async () => {
+    const { autoOrient } = await sharp(input, OPEN).metadata();
+    await sharp(input, OPEN).resize(64, 64, { fit: "inside" }).raw().toBuffer();
     const { width, height } = autoOrient;
     if (Math.min(width, height) < MIN_SIDE) {
-      throw new UserError(`The image is too small — each side should be at least ${MIN_SIDE} px.`);
+      throw tooSmall(width, height);
     }
     return { width, height, format, bytes };
   });
@@ -76,14 +69,14 @@ export async function inspectUpload(file: unknown): Promise<Omit<NormalizedImage
  */
 export async function normalizeUpload(file: unknown, preview = false): Promise<NormalizedImage> {
   const { input, format, bytes } = await readUpload(file);
-  return decoding(async () => {
-    const { data, info } = await sharp(input, { limitInputPixels: MAX_INPUT_PIXELS })
+  return decoding(input, async () => {
+    const { data, info } = await sharp(input, OPEN)
       .rotate() // honour EXIF orientation
       .toColorspace("srgb")
       .png({ compressionLevel: preview ? 1 : 3 })
       .toBuffer({ resolveWithObject: true });
     if (!preview && Math.min(info.width, info.height) < MIN_SIDE) {
-      throw new UserError(`The image is too small — each side should be at least ${MIN_SIDE} px.`);
+      throw tooSmall(info.width, info.height);
     }
     return { buffer: data, width: info.width, height: info.height, format, bytes };
   });

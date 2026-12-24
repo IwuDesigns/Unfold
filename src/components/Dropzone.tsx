@@ -3,19 +3,7 @@
 import { useCallback, useRef, useState } from "react";
 import { UploadIcon } from "./icons";
 
-export const ACCEPTED_TYPES = ["image/png", "image/jpeg", "image/webp"];
 export const ACCEPT_ATTR = ".png,.jpg,.jpeg,.webp,image/png,image/jpeg,image/webp";
-export const MAX_BYTES = 25 * 1024 * 1024;
-
-/** Client-side pre-check. The server re-validates the decoded image. */
-export function checkFile(file: File): string | null {
-  const ext = file.name.toLowerCase().split(".").pop() ?? "";
-  const typeOk = ACCEPTED_TYPES.includes(file.type) || ["png", "jpg", "jpeg", "webp"].includes(ext);
-  if (!typeOk) return "Please choose a PNG, JPG or WebP image.";
-  if (file.size > MAX_BYTES) return "That image is larger than 25 MB.";
-  if (file.size === 0) return "That file is empty.";
-  return null;
-}
 
 type Props = {
   onFile: (file: File) => void;

@@ -2,7 +2,7 @@ import type { ConvertEvent, Placement, SourceInfo, ConversionMethod } from "../s
 
 async function json<T>(res: Response): Promise<T> {
   const body = await res.json().catch(() => ({}));
-  if (!res.ok) throw new Error((body as { error?: string }).error || (res.status === 504 ? "This one took too long for the server. Try AI Fill again or choose a smaller screen size." : null) || `Request failed (${res.status})`);
+  if (!res.ok) throw new Error((body as { error?: string }).error || (res.status === 504 ? "This one took too long for the server. Try AI Fill again or choose a smaller screen size." : null) || (res.status === 413 ? "This image is too large to send. Please upload a smaller copy." : `Unfold's server had a problem (error ${res.status}). Your image is fine; please try again in a minute.`));
   return body as T;
 }
 
@@ -15,7 +15,10 @@ function pack(file: Blob, params?: object) {
 
 /** Have the server check the picture. Nothing is stored there. */
 export async function checkSource(file: Blob): Promise<Omit<SourceInfo, "id">> {
-  return json(await fetch("/api/upload", { method: "POST", body: pack(file) }));
+  const res = await fetch("/api/upload", { method: "POST", body: pack(file) }).catch(() => {
+    throw new Error("The image couldn't be sent. Check your internet connection, then try again.");
+  });
+  return json(res);
 }
 
 export type ConvertRequest = {

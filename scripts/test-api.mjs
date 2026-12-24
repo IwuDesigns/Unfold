@@ -76,6 +76,34 @@ async function main() {
   r = await upload(await wallpaper(200, 400).png().toBuffer(), "tiny.png", "image/png");
   ok(r.status === 400, `rejects too-small image (${r.status}: ${r.body.error})`);
 
+  // Every refusal has to say what is wrong.
+  const jpg = await wallpaper(900, 1600).jpeg({ quality: 90 }).toBuffer();
+  const png = await wallpaper(900, 1600).png().toBuffer();
+  const heic = Buffer.concat([Buffer.from([0, 0, 0, 24]), Buffer.from("ftypheic"), Buffer.alloc(200)]);
+  for (const [name, buf, says] of [
+    ["half-downloaded JPG", jpg.subarray(0, jpg.length * 0.6), /JPG is incomplete/],
+    ["half-downloaded PNG", png.subarray(0, png.length * 0.6), /PNG is incomplete/],
+    ["HEIC called .jpg", heic, /HEIC image/],
+    ["AVIF", await wallpaper(400, 800).avif().toBuffer(), /AVIF image/],
+    ["GIF", Buffer.from("GIF89a"), /GIF image/],
+    ["web page called .jpg", Buffer.from("<!DOCTYPE html><html></html>"), /web page/],
+    ["empty file", Buffer.alloc(0), /empty/],
+  ]) {
+    r = await upload(buf, "a.jpg", "image/jpeg");
+    ok(r.status >= 400 && r.status < 500 && says.test(r.body.error), `${name}: ${r.body.error}`);
+  }
+  // Harmless flaws that phones write and every viewer ignores.
+  const scan = jpg.lastIndexOf(Buffer.from([0xff, 0xda]));
+  const samsung = Buffer.from(jpg);
+  samsung[scan + samsung.readUInt16BE(scan + 2)] = 0;
+  const stray = Buffer.concat([jpg.subarray(0, 20), Buffer.alloc(5), jpg.subarray(20)]);
+  for (const [name, buf] of [["Samsung-style JPG", samsung], ["JPG with stray bytes", stray]]) {
+    r = await upload(buf, "a.jpg", "image/jpeg");
+    ok(r.status === 200, `accepts ${name} (${r.status}${r.body.error ? `: ${r.body.error}` : ""})`);
+    const c = await convert({ file: r.file, method: "ambient", width: 1920, height: 1080 });
+    ok(c.events.at(-1).type === "done", `converts ${name}`);
+  }
+
   // Stored landscape with EXIF orientation 6 → displays as portrait.
   const rotated = await wallpaper(2532, 1170).withMetadata({ orientation: 6 }).jpeg({ quality: 90 }).toBuffer();
   r = await upload(rotated, "rotated.jpg", "image/jpeg");

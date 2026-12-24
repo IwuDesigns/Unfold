@@ -2,9 +2,8 @@
 
 import { useCallback, useRef, useState } from "react";
 import { checkSource } from "@/lib/client/api";
-import { fitForSending, previewCopy } from "@/lib/client/shrink";
+import { fitForSending, previewCopy, readFile } from "@/lib/client/shrink";
 import type { SourceInfo } from "@/lib/shared/types";
-import { checkFile } from "./Dropzone";
 import { BackIcon } from "./icons";
 import { Landing, Nav } from "./Landing";
 import { Workspace } from "./workspace/Workspace";
@@ -20,16 +19,13 @@ export function UnfoldApp() {
   const loadedRef = useRef<Loaded | null>(null);
   loadedRef.current = loaded;
 
-  const handleFile = useCallback(async (file: File) => {
-    const problem = checkFile(file);
-    if (problem) {
-      setError(problem);
-      return;
-    }
+  const handleFile = useCallback(async (chosen: File) => {
     setError(null);
     setBusy(true);
-    const previewSrc = URL.createObjectURL(file);
+    let previewSrc = "";
     try {
+      const file = await readFile(chosen);
+      previewSrc = URL.createObjectURL(file);
       const send = await fitForSending(file, previewSrc);
       const info = await checkSource(send);
       const small = await previewCopy(previewSrc);
@@ -39,7 +35,7 @@ export function UnfoldApp() {
       setLoaded({ source: { ...info, format, bytes: file.size, id: previewSrc }, send, small, previewSrc, fileName: file.name });
       window.scrollTo({ top: 0 });
     } catch (e) {
-      URL.revokeObjectURL(previewSrc);
+      if (previewSrc) URL.revokeObjectURL(previewSrc);
       setError(e instanceof Error ? e.message : "Upload failed.");
     } finally {
       setBusy(false);
