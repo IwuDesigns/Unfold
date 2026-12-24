@@ -27,7 +27,7 @@ export function fileKind(b: Uint8Array): Kind {
   return start.includes("<svg") ? "SVG" : "unknown";
 }
 
-const usable = (k: Kind) => k === "PNG" || k === "JPG" || k === "WebP";
+const usable = (k: Kind) => k === "PNG" || k === "JPG" || k === "WebP" || k === "HEIC";
 const mb = (n: number) => `${(n / 1024 / 1024).toFixed(1)} MB`;
 
 /** Why this file can't be used, in words that say what to do about it. Null when its kind and size are fine. The first 1000 bytes are enough. */
@@ -38,13 +38,13 @@ export function fileProblem(b: Uint8Array, name = "", size = b.length): string |
     if (size <= MAX_UPLOAD_BYTES) return null;
     return `This image is ${mb(size)}. The limit is ${MAX_UPLOAD_BYTES / 1024 / 1024} MB, so please upload a smaller copy.`;
   }
-  const ext = /\.(png|jpe?g|webp)$/i.exec(name)?.[1].toUpperCase();
+  const ext = /\.(png|jpe?g|webp|hei[cf])$/i.exec(name)?.[1].toUpperCase();
   const named = ext ? `, even though its name ends in .${ext.toLowerCase()}` : "";
   if (kind === "web page") return `This file is a web page, not an image${named}. Open the picture itself, save it, then upload that.`;
-  if (kind === "video" || kind === "PDF") return `This file is a ${kind}, not an image${named}. Unfold accepts PNG, JPG and WebP images.`;
-  if (kind === "unknown") return `This file isn't an image format Unfold recognises${named}. Please upload a PNG, JPG or WebP.`;
+  if (kind === "video" || kind === "PDF") return `This file is a ${kind}, not an image${named}. Unfold accepts PNG, JPG, WebP and HEIC images.`;
+  if (kind === "unknown") return `This file isn't an image format Unfold recognises${named}. Please upload a PNG, JPG, WebP or HEIC.`;
   const a = kind === "AVIF" || kind === "SVG" ? "an" : "a";
-  return `This is ${a} ${kind} image${named}. Unfold accepts PNG, JPG and WebP. Take a screenshot of it or save it as a JPG, then upload that.`;
+  return `This is ${a} ${kind} image${named}. Unfold accepts PNG, JPG, WebP and HEIC. Take a screenshot of it or save it as a JPG, then upload that.`;
 }
 
 /** Does the file stop before its picture ends? Anything after the picture (motion photos carry a video there) is ignored. */
@@ -52,6 +52,17 @@ export function cutShort(b: Uint8Array) {
   const kind = fileKind(b);
   const view = new DataView(b.buffer, b.byteOffset, b.length);
   if (kind === "WebP") return b.length < view.getUint32(4, true) + 8;
+  if (kind === "HEIC") {
+    // A chain of boxes, each starting with its size (0: up to the end, 1: a longer size follows).
+    for (let i = 0; i + 8 <= b.length; ) {
+      const size = view.getUint32(i);
+      if (size === 0) return false;
+      if (size === 1 && i + 16 > b.length) return true;
+      i += size === 1 ? Number(view.getBigUint64(i + 8)) : Math.max(8, size);
+      if (i > b.length) return true;
+    }
+    return false;
+  }
   if (kind === "PNG") {
     for (let i = 8; i + 8 <= b.length; i += view.getUint32(i) + 12) if (text(b, i + 4, i + 8) === "IEND") return false;
     return true;

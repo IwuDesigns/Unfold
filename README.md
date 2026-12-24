@@ -129,5 +129,5 @@ The AI models are replaced by stand-ins there. `test:api` runs the real models t
 ## Limits
 
 - Pictures over 4.2 MB are sent as a full-size, high-quality JPEG, because Vercel refuses bigger requests.
-- Uploads: PNG, JPG or WebP, ≤ 25 MB, ≥ 300 px per side, ≤ 120 MP; animated images are rejected.
+- Uploads: PNG, JPG, WebP or HEIC (turned into a JPEG in the browser: Safari does it itself, others load [libheif](https://github.com/strukturag/libheif), LGPL-3.0, about 0.7 MB, only when needed), ≤ 25 MB, ≥ 300 px per side, ≤ 120 MP; animated images are rejected.
 - Custom resolutions: 640–7680 × 360–4320, landscape.

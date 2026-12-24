@@ -3,7 +3,7 @@
 import { useCallback, useRef, useState } from "react";
 import { UploadIcon } from "./icons";
 
-export const ACCEPT_ATTR = ".png,.jpg,.jpeg,.webp,image/png,image/jpeg,image/webp";
+export const ACCEPT_ATTR = ".png,.jpg,.jpeg,.webp,.heic,.heif,image/png,image/jpeg,image/webp,image/heic,image/heif";
 
 type Props = {
   onFile: (file: File) => void;
@@ -77,7 +77,7 @@ export function Dropzone({ onFile, busy, error, inputId = "wallpaper-input" }: P
           </span>
           <span className="mt-1.5 block text-sm text-mist-500">
             or <span className="text-mist-100 underline decoration-white/25 underline-offset-4 group-hover:decoration-glow">browse files</span>{" "}
-            · PNG, JPG or WebP up to 25 MB
+            · PNG, JPG, WebP or HEIC up to 25 MB
           </span>
         </span>
         <span className="hidden shrink-0 rounded-full bg-mist-100 px-5 py-2.5 text-sm font-medium text-ink-950 transition-all duration-300 group-hover:bg-white group-active:scale-[0.97] sm:inline-flex">

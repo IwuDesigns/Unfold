@@ -31,8 +31,9 @@ export function UnfoldApp() {
       const small = await previewCopy(previewSrc);
       const prev = loadedRef.current;
       if (prev) URL.revokeObjectURL(prev.previewSrc);
-      const format = file.type.replace("image/", "").replace("jpeg", "jpg") || info.format;
-      setLoaded({ source: { ...info, format, bytes: file.size, id: previewSrc }, send, small, previewSrc, fileName: file.name });
+      // What was chosen, not what it was turned into.
+      const format = /\.hei[cf]$/i.test(chosen.name) || /hei[cf]/.test(chosen.type) ? "heic" : file.type.replace("image/", "").replace("jpeg", "jpg") || info.format;
+      setLoaded({ source: { ...info, format, bytes: chosen.size, id: previewSrc }, send, small, previewSrc, fileName: file.name });
       window.scrollTo({ top: 0 });
     } catch (e) {
       if (previewSrc) URL.revokeObjectURL(previewSrc);

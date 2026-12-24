@@ -1,6 +1,6 @@
 import sharp from "sharp";
 import type { Metadata } from "sharp";
-import { brokenReason, fileProblem, MAX_UPLOAD_BYTES, MIN_SIDE } from "../shared/fileKind";
+import { brokenReason, fileKind, fileProblem, MAX_UPLOAD_BYTES, MIN_SIDE } from "../shared/fileKind";
 import { UserError } from "./errors";
 
 export const MAX_INPUT_PIXELS = 120_000_000;
@@ -23,6 +23,7 @@ async function readUpload(file: unknown) {
   const problem = fileProblem(new Uint8Array(await file.slice(0, 1000).arrayBuffer()), "", file.size);
   if (problem) throw new UserError(problem, file.size > MAX_UPLOAD_BYTES ? 413 : 415);
   const input = Buffer.from(await file.arrayBuffer());
+  if (fileKind(input) === "HEIC") throw new UserError("HEIC photos are converted in the browser before they are sent. Reload the page, then try again.", 415);
   const meta: Metadata = await decoding(input, () => sharp(input, OPEN).metadata());
   if ((meta.pages ?? 1) > 1) {
     throw new UserError("This is an animated image, and Unfold needs a still one. Take a screenshot of the frame you like, then upload that.", 415);

@@ -83,7 +83,7 @@ async function main() {
   for (const [name, buf, says] of [
     ["half-downloaded JPG", jpg.subarray(0, jpg.length * 0.6), /JPG is incomplete/],
     ["half-downloaded PNG", png.subarray(0, png.length * 0.6), /PNG is incomplete/],
-    ["HEIC called .jpg", heic, /HEIC image/],
+    ["HEIC that skipped the browser", heic, /converted in the browser/],
     ["AVIF", await wallpaper(400, 800).avif().toBuffer(), /AVIF image/],
     ["GIF", Buffer.from("GIF89a"), /GIF image/],
     ["web page called .jpg", Buffer.from("<!DOCTYPE html><html></html>"), /web page/],
