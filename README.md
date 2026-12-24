@@ -1,5 +1,7 @@
 # Unfold — phone wallpaper → desktop wallpaper
 
+**Live site: https://unfold-ruddy.vercel.app**
+
 Upload a phone wallpaper or photo, pick your screen, and download a desktop wallpaper at **exactly** that size. The **whole** image is always kept: nothing is cropped. **Everything is free**: there are no API keys, no paid services and no accounts. The only cost is hosting the site.
 
 | Method | What it does | Where it runs |
