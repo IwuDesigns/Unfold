@@ -1,3 +1,4 @@
+import { Analytics } from "@vercel/analytics/next";
 import type { Metadata, Viewport } from "next";
 import { Geist, Geist_Mono, Instrument_Serif } from "next/font/google";
 import "./globals.css";
@@ -22,7 +23,11 @@ export const viewport: Viewport = { themeColor: "#09090a" };
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
     <html lang="en" className={`${geist.variable} ${geistMono.variable} ${instrument.variable}`}>
-      <body className="min-h-dvh bg-ink-950 font-sans antialiased">{children}</body>
+      <body className="min-h-dvh bg-ink-950 font-sans antialiased">
+        {children}
+        {/* Visitor counts, on the live site only. Pictures are never part of it. */}
+        {process.env.VERCEL && <Analytics />}
+      </body>
     </html>
   );
 }
