@@ -1,0 +1,10 @@
+node_modules
+.next
+.ai-worker
+.DS_Store
+*.tsbuildinfo
+/models/lama.onnx
+/models/*.part
+.env
+.env*.local
+.vercel

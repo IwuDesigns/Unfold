@@ -1,0 +1,19 @@
+node_modules
+.next
+out
+.env
+.env*.local
+*.tsbuildinfo
+next-env.d.ts
+.DS_Store
+
+# Free AI model (93 MB) — downloaded by scripts/fetch-models.mjs, not committed
+/models/lama.onnx
+/models/*.part
+
+# Bundled background processing thread (scripts/build-worker.mjs)
+/.ai-worker
+
+.vercel
+.env*
+!.env.example
