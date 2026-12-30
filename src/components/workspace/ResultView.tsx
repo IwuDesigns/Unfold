@@ -2,10 +2,12 @@
 
 import { useState } from "react";
 import type { Result } from "@/lib/client/api";
+import { canShareImages, cannotSave, isApplePhone, isInApp, shareImage } from "@/lib/client/save";
 import { ENHANCE_INFO, GRADE_INFO, gradeFor } from "@/lib/shared/quality";
 import { GradeBadge } from "./Quality";
 import { aspectLabel } from "@/lib/shared/resolutions";
 import type { SourceInfo } from "@/lib/shared/types";
+import { SaveHelp } from "./SaveHelp";
 import { BackIcon, CheckIcon, DownloadIcon, ExpandIcon, RefreshIcon } from "../icons";
 
 function formatBytes(n: number) {
@@ -31,6 +33,18 @@ export function ResultView({
   const fileName = `unfold-wallpaper-${result.width}x${result.height}`;
   const grade = gradeFor(result.upscale);
   const enhanced = result.enhance !== "off";
+  const [help, setHelp] = useState(false);
+
+  /** A plain download where that works; the share sheet or other ways to save where it doesn't. */
+  const save = async (e: React.MouseEvent, kind: "png" | "jpg") => {
+    if (cannotSave()) {
+      e.preventDefault();
+      setHelp(true);
+    } else if ((isApplePhone() || isInApp()) && canShareImages()) {
+      e.preventDefault(); // iPhones: "Save Image" puts it in Photos, a download hides it in Files
+      if (!(await shareImage(kind === "png" ? result.pngFile : result.jpgFile, `${fileName}.${kind}`))) setHelp(true);
+    }
+  };
 
   return (
     <div className="mx-auto max-w-[1320px] px-5 pb-24 pt-10 sm:px-8">
@@ -154,10 +168,11 @@ export function ResultView({
             </p>
           </div>
 
-          <div className="space-y-2">
+          <div className="order-first space-y-2 lg:order-none">
             <a
               href={result.png}
               download={`${fileName}.png`}
+              onClick={(e) => save(e, "png")}
               className="group flex w-full items-center justify-center gap-2 rounded-full bg-mist-100 px-5 py-3.5 text-[15px] font-medium text-ink-950 transition-all hover:bg-white active:scale-[0.98]"
             >
               <DownloadIcon className="transition-transform duration-300 group-hover:translate-y-0.5" />
@@ -169,6 +184,7 @@ export function ResultView({
             <a
               href={result.jpg}
               download={`${fileName}.jpg`}
+              onClick={(e) => save(e, "jpg")}
               className="flex w-full items-center justify-center gap-2 rounded-full border border-white/12 px-5 py-3 text-sm text-mist-100 transition-all hover:border-white/25 hover:bg-white/[0.04] active:scale-[0.98]"
             >
               <span className="flex flex-col items-start leading-tight">
@@ -178,13 +194,28 @@ export function ResultView({
                 </span>
               </span>
             </a>
-            <p className="pt-2 text-center text-[11px] leading-relaxed text-mist-600">
+            <button
+              type="button"
+              onClick={() => setHelp(true)}
+              className="flex min-h-11 w-full items-center justify-center text-[13px] text-mist-500 underline decoration-white/20 underline-offset-4 transition-colors hover:text-mist-100"
+            >
+              Not saving? Try another way
+            </button>
+            <p className="text-center text-[11px] leading-relaxed text-mist-600">
               Both are exactly {result.width} × {result.height}. PNG keeps every pixel exactly; JPEG looks the same on screen
               in a smaller file. Nothing is kept on the server, so download it before you leave this page.
             </p>
           </div>
         </aside>
       </div>
+      {help && (
+        <SaveHelp
+          src={result.jpg}
+          alt={`Your wallpaper, ${result.width} by ${result.height} pixels`}
+          onShare={() => shareImage(result.jpgFile, `${fileName}.jpg`)}
+          onClose={() => setHelp(false)}
+        />
+      )}
     </div>
   );
 }

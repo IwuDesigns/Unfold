@@ -31,7 +31,7 @@ export type ConvertRequest = {
 };
 
 /** A finished wallpaper. The files live in this browser tab only. */
-export type Result = Extract<ConvertEvent, { type: "done" }> & { png: string; jpg: string };
+export type Result = Extract<ConvertEvent, { type: "done" }> & { png: string; jpg: string; pngFile: Blob; jpgFile: Blob };
 
 export function discardResult(r: Result) {
   URL.revokeObjectURL(r.png);
@@ -98,11 +98,9 @@ async function attempt(file: Blob, req: ConvertRequest, onEvent: (e: ConvertEven
   }
   const all = new Blob(files);
   if (!done || all.size !== done.bytes + done.jpgBytes) throw new Interrupted();
-  return {
-    ...done,
-    png: URL.createObjectURL(all.slice(0, done.bytes, "image/png")),
-    jpg: URL.createObjectURL(all.slice(done.bytes, all.size, "image/jpeg")),
-  };
+  const pngFile = all.slice(0, done.bytes, "image/png");
+  const jpgFile = all.slice(done.bytes, all.size, "image/jpeg");
+  return { ...done, pngFile, jpgFile, png: URL.createObjectURL(pngFile), jpg: URL.createObjectURL(jpgFile) };
 }
 
 /** Small rendered preview of the real result (Ambient Extend / Smart Scale). */

@@ -2,6 +2,7 @@
 
 import Image from "next/image";
 import { Dropzone } from "./Dropzone";
+import { InAppNotice } from "./OpenInBrowser";
 import { ArrowIcon, ExtendIcon, Logo, ScaleIcon, SparkIcon } from "./icons";
 
 type Props = {
@@ -66,6 +67,7 @@ function Hero({ onFile, busy, error }: Props) {
         </div>
 
         <div id="upload" className="mx-auto mt-12 max-w-[760px] scroll-mt-28 animate-rise [animation-delay:180ms]">
+          <InAppNotice />
           <Dropzone onFile={onFile} busy={busy} error={error} inputId="hero-upload" />
           <p className="mt-4 text-center text-xs text-mist-600">
             Everything is free, with nothing to install or download. Your images are never shared, and nothing is kept on the server.
